@@ -32,7 +32,9 @@ struct DelayFilter {
     filled: usize,
 }
 
-pub(crate) fn ensure_registered(runtime: &ObsRuntime) -> Result<(), libobs_wrapper::utils::ObsError> {
+pub(crate) fn ensure_registered(
+    runtime: &ObsRuntime,
+) -> Result<(), libobs_wrapper::utils::ObsError> {
     static REGISTERED: AtomicBool = AtomicBool::new(false);
     if REGISTERED.load(Ordering::Acquire) {
         return Ok(());
@@ -56,10 +58,7 @@ unsafe fn register() {
     info.get_properties = Some(get_properties);
     info.update = Some(update);
     info.video_render = Some(video_render);
-    libobs::obs_register_source_s(
-        &info,
-        std::mem::size_of::<libobs::obs_source_info>(),
-    );
+    libobs::obs_register_source_s(&info, std::mem::size_of::<libobs::obs_source_info>());
 }
 
 unsafe extern "C" fn get_name(_type_data: *mut c_void) -> *const std::os::raw::c_char {
@@ -314,7 +313,7 @@ pub(crate) fn buffered_frames(delay_ms: i64, fps: u32) -> usize {
     if delay_ms == 0 || fps == 0 {
         return 0;
     }
-    let frames = (delay_ms as u64 * u64::from(fps) + 999) / 1000;
+    let frames = (delay_ms as u64 * u64::from(fps)).div_ceil(1000);
     frames.clamp(1, MAX_FRAMES as u64) as usize
 }
 

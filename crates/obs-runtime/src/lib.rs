@@ -3,19 +3,22 @@
 //! [`ObsRuntime`] owns one thread. Everything else sends it a request and waits.
 //! High-frequency data (audio meters, stats) must be throttled before it leaves this crate.
 
-#![cfg_attr(not(windows), allow(unused))]
+#![cfg_attr(not(any(windows, target_os = "linux")), allow(unused))]
 
-#[cfg(not(windows))]
-compile_error!("The RustLabs OBS runtime currently supports Windows. macOS comes after the Windows app is running.");
+#[cfg(not(any(windows, target_os = "linux")))]
+compile_error!("RustLabs supports Windows and Linux. macOS is not wired up yet.");
 
 mod delay_filter;
 mod error;
 mod logger;
+mod paths;
+mod platform;
 mod runtime;
 mod session;
 mod types;
 
 pub use error::RuntimeError;
+pub use paths::{data_dir, videos_dir};
 pub use runtime::{capture_titles, ObsRuntime};
 pub use types::{
     AppliedFilter, AudioChannel, AudioLevel, CapabilitiesSnapshot, EncoderInfo, FieldOption,

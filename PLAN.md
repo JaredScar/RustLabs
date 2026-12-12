@@ -26,7 +26,7 @@ Streamlabs Desktop is a GPL-3.0 app built on **Electron + OBS**. Its UI is sever
 - Local recording and a replay buffer
 - Browser sources, so existing Streamlabs/StreamElements alert and widget URLs just work
 - Import OBS scene collections (and Streamlabs scene collections where feasible)
-- Windows first, then macOS. Linux is best-effort.
+- Windows first, then Linux (X11/XWayland), then macOS. Linux uses the same OBS runtime and a native X11 preview.
 
 **Non-goals (v1.0)**
 - Writing our own video compositor or encoders (libobs does this)
@@ -266,3 +266,9 @@ _Agents: append entries here as `YYYY-MM-DD — decision — reason`._
 2026-12-09 — Headphone monitoring and sync offset use `ObsSourceAudioExt`. Live dropped-frame counts come from `ObsOutputStatisticsExt` on the RTMP output and are polled once a second. The wrapper has no `set_name`, so scenes stay under the name they were created with.
 
 2026-12-09 — The editor shell follows the Streamlabs Desktop arrangement: a top tab bar, a centered 16:9 program view, a mini feed, and a bottom dock of scenes, sources, and a horizontal mixer. Go Live sits on the bottom right. The tabs are Editor, Layouts, and Overlays. The other Streamlabs sections are separate products and are not in this app.
+
+2026-12-12 — Linux support is in. The runtime comes from the official OBS 32.1.0 Ubuntu 24.04 `.deb` (same ABI as the pinned Windows build) extracted to `obs-dist/32.1.0`; `scripts/fetch-obs.sh` handles the download and checksum and `LIBOBS_PATH` points cargo at it. The package is used only as a binary distribution, so no OBS source is vendored.
+
+2026-12-12 — The Linux desktop defaults to the X11 (XWayland) backend so the native preview works: an override-redirect X11 popup with child windows for the selection border and handles. `RUSTLABS_LINUX_BACKEND=wayland` opts into PipeWire capture but disables the preview. Linux game capture maps to XComposite/PipeWire window capture because there is no hook injection.
+
+2026-12-12 — Linux packages install the OBS runtime under `/usr/lib/rustlabs-obs` and the binary carries an rpath of `$ORIGIN/../lib/rustlabs-obs`. This keeps libobs, the plugins, the browser/CEF files, and `obs-ffmpeg-mux` together for both the `.deb` and the AppImage. GitHub Actions builds both on `ubuntu-24.04`.

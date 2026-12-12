@@ -7,8 +7,7 @@ use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, S
 use windows::Win32::Graphics::Gdi::{
     ClientToScreen, CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GetDC,
     GetStockObject, ReleaseDC, SelectObject, AC_SRC_ALPHA, AC_SRC_OVER, BITMAPINFO,
-    BITMAPINFOHEADER, BI_RGB, BLACK_BRUSH, BLENDFUNCTION, DIB_RGB_COLORS, HBRUSH,
-    HGDIOBJ,
+    BITMAPINFOHEADER, BI_RGB, BLACK_BRUSH, BLENDFUNCTION, DIB_RGB_COLORS, HBRUSH, HGDIOBJ,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
@@ -115,7 +114,16 @@ impl PreviewPopup {
     }
 
     /// Moves the popup to the placeholder. `scale` converts CSS pixels to physical pixels.
-    pub fn place(&mut self, owner: isize, scale: f64) -> Placement {
+    /// `origin` and `minimized` are supplied by the Linux window; Windows derives them
+    /// from the owner handle itself.
+    pub fn place(
+        &mut self,
+        owner: isize,
+        scale: f64,
+        _origin_x: i32,
+        _origin_y: i32,
+        _minimized: bool,
+    ) -> Placement {
         let hwnd = self.hwnd;
         let Some(css) = self.css else {
             return Placement {
@@ -412,22 +420,16 @@ fn paint_layered(hwnd: HWND, width: i32, height: i32, frame: &PreviewFrame) -> b
             ReleaseDC(None, screen);
             return false;
         }
-        let bitmap = match CreateDIBSection(
-            Some(memory),
-            &mut info,
-            DIB_RGB_COLORS,
-            &mut bits,
-            None,
-            0,
-        ) {
-            Ok(bitmap) => bitmap,
-            Err(err) => {
-                log_paint(err.to_string());
-                let _ = DeleteDC(memory);
-                ReleaseDC(None, screen);
-                return false;
-            }
-        };
+        let bitmap =
+            match CreateDIBSection(Some(memory), &mut info, DIB_RGB_COLORS, &mut bits, None, 0) {
+                Ok(bitmap) => bitmap,
+                Err(err) => {
+                    log_paint(err.to_string());
+                    let _ = DeleteDC(memory);
+                    ReleaseDC(None, screen);
+                    return false;
+                }
+            };
         if bits.is_null() {
             let _ = DeleteObject(HGDIOBJ(bitmap.0));
             let _ = DeleteDC(memory);
@@ -498,7 +500,16 @@ fn draw_frame(buffer: &mut [u8], width: i32, height: i32, frame: &PreviewFrame) 
     let bottom = ((frame.y + frame.height) * height as f32).round() as i32;
     let mint = [132, 220, 61, 255];
     // Alpha 0 would let the click fall through the frame. One counts as a hit and stays invisible.
-    fill(buffer, width, height, left, top, right, bottom, [0, 0, 0, 1]);
+    fill(
+        buffer,
+        width,
+        height,
+        left,
+        top,
+        right,
+        bottom,
+        [0, 0, 0, 1],
+    );
     stroke(buffer, width, height, left, top, right, bottom, 2, mint);
     let points = [
         (left, top),
@@ -553,7 +564,16 @@ fn stroke(
     thickness: i32,
     color: [u8; 4],
 ) {
-    fill(buffer, width, height, left, top, right, top + thickness, color);
+    fill(
+        buffer,
+        width,
+        height,
+        left,
+        top,
+        right,
+        top + thickness,
+        color,
+    );
     fill(
         buffer,
         width,

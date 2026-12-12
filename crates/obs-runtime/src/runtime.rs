@@ -29,6 +29,7 @@ pub struct ObsRuntime {
 
 impl ObsRuntime {
     pub fn start(config: RuntimeConfig) -> Result<Self, RuntimeError> {
+        crate::platform::prepare_runtime_environment();
         let (tx, rx) = mpsc::channel();
         let (ready_tx, ready_rx) = mpsc::channel();
         let poisoned = Arc::new(AtomicBool::new(false));

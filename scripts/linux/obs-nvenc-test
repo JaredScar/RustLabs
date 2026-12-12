@@ -1,0 +1,9 @@
+#!/bin/sh
+# libobs-wrapper tries to link the optional obs-nvenc-test probe next to the
+# executable. The AppImage and the installed deb are read-only, so install the
+# name up front and forward to the bundled helper.
+root="${APPDIR:-/usr}/share/rustlabs-obs"
+if [ ! -x "$root/bin/obs-nvenc-test" ]; then
+  root="${APPDIR:-/usr}/lib/rustlabs-obs"
+fi
+exec "$root/bin/obs-nvenc-test" "$@"

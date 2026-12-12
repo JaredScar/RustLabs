@@ -213,11 +213,7 @@ pub struct RuntimeConfig {
 
 impl Default for RuntimeConfig {
     fn default() -> Self {
-        let module_config_dir = std::env::var_os("LOCALAPPDATA")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir)
-            .join("RustLabs")
-            .join("obs-modules");
+        let module_config_dir = crate::paths::data_dir().join("obs-modules");
         Self {
             width: 1920,
             height: 1080,

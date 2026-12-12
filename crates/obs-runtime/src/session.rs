@@ -7,10 +7,6 @@ use libobs_simple::output::simple::{
     HardwareCodec, HardwarePreset, ObsContextSimpleExt, OutputFormat, X264Preset,
 };
 use libobs_simple::output::streaming::ObsContextStreamingExt;
-use libobs_simple::sources::windows::{
-    GameCaptureSourceBuilder, MonitorCaptureSourceBuilder, ObsDisplayCaptureMethod,
-    ObsGameCaptureMode, WindowCaptureSourceBuilder, WindowSearchMode,
-};
 use libobs_wrapper::capabilities::{ListFormat, ListValue, NumberControl, PropertyKind, TextType};
 use libobs_wrapper::context::ObsContext;
 use libobs_wrapper::data::audio::{AudioSyncOffset, LinearVolume};
@@ -33,13 +29,16 @@ use libobs_wrapper::scenes::{
 use libobs_wrapper::settings::{FontSetting, PropertyState, PropertyValue};
 use libobs_wrapper::signals::SignalReceiver;
 use libobs_wrapper::sources::{
-    AudioMonitoringType, ObsFaderScale, ObsPeakMeterType, ObsSourceAudioExt, ObsSourceBuilder,
-    ObsSourceRef, ObsSourceTrait, ObsVolumeMeter, VolumeMeterFrame,
+    AudioMonitoringType, ObsFaderScale, ObsPeakMeterType, ObsSourceAudioExt, ObsSourceRef,
+    ObsSourceTrait, ObsVolumeMeter, VolumeMeterFrame,
 };
+#[cfg(target_os = "linux")]
+use libobs_wrapper::utils::StartupPaths;
 use libobs_wrapper::utils::{ObsPath, StartupInfo};
 
 use crate::error::{engine, humanize, RuntimeError};
 use crate::logger::TracingObsLogger;
+use crate::platform;
 use crate::types::{
     AppliedFilter, AudioChannel, AudioLevel, CapabilitiesSnapshot, EncoderInfo, FieldOption,
     FilterChoice, GameWindow, PreviewFrame, RecordingInfo, RuntimeConfig, SourceField,
@@ -104,6 +103,7 @@ struct SceneSlot {
 pub(crate) struct Session {
     preview: Option<ObsDisplayRef>,
     display_scene: Option<ObsSceneRef>,
+    display_scene_error: Option<String>,
     overlay_browser: Option<ObsSourceRef>,
     overlay_item: Option<ObsSceneItemRef<ObsSourceRef>>,
     scenes: Vec<SceneSlot>,
@@ -183,6 +183,12 @@ impl Session {
             .set_logger(Box::new(TracingObsLogger))
             .set_module_config_path(ObsPath::new(&module_config));
 
+        #[cfg(target_os = "linux")]
+        let startup = match linux_startup_paths() {
+            Some(paths) => startup.set_startup_paths(paths),
+            None => startup,
+        };
+
         let context = startup.start().map_err(engine)?;
         tracing::info!(
             width = config.width,
@@ -193,6 +199,7 @@ impl Session {
         Ok(Self {
             preview: None,
             display_scene: None,
+            display_scene_error: None,
             overlay_browser: None,
             overlay_item: None,
             scenes: Vec::new(),
@@ -252,7 +259,7 @@ impl Session {
     }
 
     pub(crate) fn game_windows(&self) -> Result<Vec<GameWindow>, RuntimeError> {
-        let windows = listed_windows(true)?;
+        let windows = platform::capture_windows(true)?;
         Ok(windows
             .into_iter()
             .map(|window| GameWindow {
@@ -312,54 +319,16 @@ impl Session {
         path: &Path,
         encoder: VideoEncoderChoice,
     ) -> Result<RecordingInfo, RuntimeError> {
-        let windows = GameCaptureSourceBuilder::get_windows(WindowSearchMode::ExcludeMinimized)
-            .map_err(engine)?;
-        let matched = windows.iter().find(|window| {
-            let query = query.to_ascii_lowercase();
-            let title = window.title.as_deref().unwrap_or("");
-            let product = window.product_name.as_deref().unwrap_or("");
-            title.to_ascii_lowercase().contains(&query)
-                || product.to_ascii_lowercase().contains(&query)
-                || window.full_exe.to_ascii_lowercase().contains(&query)
-        });
-        let Some(matched) = matched else {
-            let visible: Vec<String> = windows
-                .iter()
-                .map(|window| {
-                    window
-                        .title
-                        .clone()
-                        .filter(|title| !title.is_empty())
-                        .or_else(|| window.product_name.clone())
-                        .unwrap_or_else(|| window.full_exe.clone())
-                })
-                .filter(|label| !label.is_empty())
-                .collect();
-            let detail = if visible.is_empty() {
-                "No game windows are visible. Launch the game in fullscreen or borderless, then try its window title.".to_string()
-            } else {
-                format!(
-                    "No game window matched \"{query}\". Visible game windows: {}.",
-                    visible.join(", ")
-                )
-            };
-            return Err(RuntimeError::message(detail));
-        };
-        tracing::info!(
-            title = matched.title.as_deref().unwrap_or(""),
-            pid = matched.pid,
-            "capturing game window"
-        );
+        let matched = self.find_window(query, true)?;
+        tracing::info!(window = %matched, "capturing game window");
         let mut scene = self.context.scene("Game", Some(0)).map_err(engine)?;
-        let item = self
-            .context
-            .source_builder::<GameCaptureSourceBuilder, _>("Game Capture")
-            .map_err(engine)?
-            .set_capture_mode(ObsGameCaptureMode::CaptureSpecificWindow)
-            .set_window(matched)
-            .add_to_scene(&mut scene)
-            .map_err(engine)?;
-        item.fit_source_to_screen().map_err(engine)?;
+        platform::add_window_source(
+            &mut self.context,
+            &mut scene,
+            "Game Capture",
+            &matched,
+            true,
+        )?;
         self.start_recording(path, encoder, "game-record")
     }
 
@@ -418,10 +387,22 @@ impl Session {
             }
             let scene = self.ensure_display_scene()?;
             // The popup is created on the UI thread and destroyed only after this session drops.
+            #[cfg(windows)]
             let handle = unsafe { ObsWindowHandle::new_from_handle(hwnd as *mut std::ffi::c_void) };
+            #[cfg(target_os = "linux")]
+            let handle = {
+                let id = u32::try_from(hwnd).map_err(|_| {
+                    RuntimeError::message("The preview window handle is not an X11 window id.")
+                })?;
+                ObsWindowHandle::new_from_x11(scene.runtime(), id).map_err(engine)?
+            };
             let data = ObsDisplayCreationData::new(handle, 0, 0, width.max(1), height.max(1))
                 .set_create_child(false);
+            #[cfg(windows)]
             let display = self.context.display(data).map_err(engine)?;
+            #[cfg(target_os = "linux")]
+            // SAFETY: the preview popup owns this X11 window and outlives the session.
+            let display = unsafe { self.context.display(data) }.map_err(engine)?;
             display
                 .set_target(PreviewTarget::Scene(scene))
                 .map_err(engine)?;
@@ -450,26 +431,23 @@ impl Session {
         if let Some(scene) = &self.display_scene {
             return Ok(scene.clone());
         }
+        if let Some(error) = &self.display_scene_error {
+            return Err(RuntimeError::message(error.clone()));
+        }
         if self.try_restore_collection()? {
             return Ok(self
                 .display_scene
                 .clone()
                 .expect("restored collection has a scene"));
         }
-        let monitors = MonitorCaptureSourceBuilder::get_monitors().map_err(engine)?;
-        let Some(monitor) = monitors.first() else {
-            return Err(RuntimeError::message("No display was found to capture."));
-        };
         let mut scene = self.context.scene("Display", Some(0)).map_err(engine)?;
-        let item = self
-            .context
-            .source_builder::<MonitorCaptureSourceBuilder, _>("Display Capture")
-            .map_err(engine)?
-            .set_monitor(monitor)
-            .set_capture_method(ObsDisplayCaptureMethod::MethodDXGI)
-            .add_to_scene(&mut scene)
-            .map_err(engine)?;
-        item.fit_source_to_screen().map_err(engine)?;
+        if let Err(err) =
+            platform::add_display_source(&mut self.context, &mut scene, "Display Capture")
+        {
+            // Keep the UI from creating a new "Display" scene on every poll.
+            self.display_scene_error = Some(err.to_string());
+            return Err(err);
+        }
         let mut sources = vec![SourceSlot {
             name: "Display Capture".to_string(),
             kind: "display".to_string(),
@@ -580,22 +558,21 @@ impl Session {
                 settings: String::new(),
             });
         }
-        let text_id = if self
-            .context
-            .source_type("text_gdiplus")
-            .map_err(engine)?
-            .is_some()
-        {
-            "text_gdiplus"
-        } else {
-            "text_ft2_source"
-        };
+        let text_id = platform::text_source_id(&self.context);
         let Some(source_type) = self.context.source_type(text_id).map_err(engine)? else {
             tracing::warn!("no text source is available for the starter overlay");
             return Ok(());
         };
         let settings = ObsData::from_json(
-            r#"{"text":"RustLabs","color":16777215,"outline":true,"outline_size":3,"outline_color":4278190080,"font":{"face":"Segoe UI","size":64,"flags":1}}"#,
+            &serde_json::json!({
+                "text": "RustLabs",
+                "color": 16777215,
+                "outline": true,
+                "outline_size": 3,
+                "outline_color": 4278190080u32,
+                "font": {"face": platform::font_face(), "size": 64, "flags": 1}
+            })
+            .to_string(),
             runtime,
         )
         .map_err(engine)?;
@@ -1086,8 +1063,12 @@ impl Session {
         if self.desktop_audio.is_some() || self.microphone.is_some() {
             return Ok(());
         }
-        self.desktop_audio = self.make_audio("wasapi_output_capture", "Desktop Audio")?;
-        self.microphone = self.make_audio("wasapi_input_capture", "Microphone")?;
+        #[cfg(windows)]
+        let (output_id, input_id) = ("wasapi_output_capture", "wasapi_input_capture");
+        #[cfg(target_os = "linux")]
+        let (output_id, input_id) = ("pulse_output_capture", "pulse_input_capture");
+        self.desktop_audio = self.make_audio(output_id, "Desktop Audio")?;
+        self.microphone = self.make_audio(input_id, "Microphone")?;
         self.attach_meters();
         Ok(())
     }
@@ -1109,19 +1090,11 @@ impl Session {
     }
 
     fn add_display_source(&mut self, name: &str) -> Result<(), RuntimeError> {
-        let monitors = MonitorCaptureSourceBuilder::get_monitors().map_err(engine)?;
-        let Some(monitor) = monitors.first() else {
-            return Err(RuntimeError::message("No display was found to capture."));
-        };
-        let item = self
-            .context
-            .source_builder::<MonitorCaptureSourceBuilder, _>(name)
-            .map_err(engine)?
-            .set_monitor(monitor)
-            .set_capture_method(ObsDisplayCaptureMethod::MethodDXGI)
-            .add_to_scene(&mut self.scenes[self.current].scene)
-            .map_err(engine)?;
-        item.fit_source_to_screen().map_err(engine)?;
+        platform::add_display_source(
+            &mut self.context,
+            &mut self.scenes[self.current].scene,
+            name,
+        )?;
         self.current_sources().push(SourceSlot {
             name: name.to_string(),
             kind: "display".to_string(),
@@ -1138,16 +1111,7 @@ impl Session {
         } else {
             text.trim()
         };
-        let text_id = if self
-            .context
-            .source_type("text_gdiplus")
-            .map_err(engine)?
-            .is_some()
-        {
-            "text_gdiplus"
-        } else {
-            "text_ft2_source"
-        };
+        let text_id = platform::text_source_id(&self.context);
         let source_type = self
             .context
             .source_type(text_id)
@@ -1160,7 +1124,7 @@ impl Session {
             "outline": true,
             "outline_size": 3,
             "outline_color": 4278190080u32,
-            "font": {"face": "Segoe UI", "size": 64, "flags": 1}
+            "font": {"face": platform::font_face(), "size": 64, "flags": 1}
         })
         .to_string();
         let settings = ObsData::from_json(&json, runtime).map_err(engine)?;
@@ -1297,14 +1261,15 @@ impl Session {
     }
 
     fn add_webcam_source(&mut self, name: &str, detail: &str) -> Result<(), RuntimeError> {
+        let (source_id, device_field) = platform::webcam_source();
         let source_type = self
             .context
-            .source_type("dshow_input")
+            .source_type(source_id)
             .map_err(engine)?
             .ok_or_else(|| RuntimeError::message("Webcam capture is not available."))?;
         let schema = source_type.settings_schema().map_err(engine)?;
         let device = if detail.trim().is_empty() {
-            first_list_value(schema.property("video_device_id"))
+            first_list_value(schema.property(device_field))
         } else {
             Some(detail.trim().to_string())
         };
@@ -1317,7 +1282,7 @@ impl Session {
         schema
             .set(
                 &mut settings,
-                "video_device_id",
+                device_field,
                 PropertyValue::String(device.clone()),
             )
             .map_err(engine)?;
@@ -1631,14 +1596,13 @@ impl Session {
 
     fn add_window_source(&mut self, name: &str, query: &str) -> Result<(), RuntimeError> {
         let matched = self.find_window(query, false)?;
-        let item = self
-            .context
-            .source_builder::<WindowCaptureSourceBuilder, _>(name)
-            .map_err(engine)?
-            .set_window_raw(matched.as_str())
-            .add_to_scene(&mut self.scenes[self.current].scene)
-            .map_err(engine)?;
-        item.fit_source_to_screen().map_err(engine)?;
+        platform::add_window_source(
+            &mut self.context,
+            &mut self.scenes[self.current].scene,
+            name,
+            &matched,
+            false,
+        )?;
         self.current_sources().push(SourceSlot {
             name: name.to_string(),
             kind: "window".to_string(),
@@ -1651,15 +1615,13 @@ impl Session {
 
     fn add_game_source(&mut self, name: &str, query: &str) -> Result<(), RuntimeError> {
         let matched = self.find_window(query, true)?;
-        let item = self
-            .context
-            .source_builder::<GameCaptureSourceBuilder, _>(name)
-            .map_err(engine)?
-            .set_capture_mode(ObsGameCaptureMode::CaptureSpecificWindow)
-            .set_window_raw(matched.as_str())
-            .add_to_scene(&mut self.scenes[self.current].scene)
-            .map_err(engine)?;
-        item.fit_source_to_screen().map_err(engine)?;
+        platform::add_window_source(
+            &mut self.context,
+            &mut self.scenes[self.current].scene,
+            name,
+            &matched,
+            true,
+        )?;
         self.current_sources().push(SourceSlot {
             name: name.to_string(),
             kind: "game".to_string(),
@@ -1679,13 +1641,14 @@ impl Session {
                 "Choose a window."
             }));
         }
-        let windows = listed_windows(game)?;
+        let windows = platform::capture_windows(game)?;
         let needle = query.to_ascii_lowercase();
         windows
             .into_iter()
             .find(|window| {
                 window.title.to_ascii_lowercase().contains(&needle)
                     || window.product_name.to_ascii_lowercase().contains(&needle)
+                    || window.executable.to_ascii_lowercase().contains(&needle)
             })
             .map(|window| window.obs_id)
             .ok_or_else(|| RuntimeError::message(format!("No window matched \"{query}\".")))
@@ -1696,11 +1659,7 @@ impl Session {
             .duration_since(std::time::UNIX_EPOCH)
             .map(|duration| duration.as_secs())
             .unwrap_or(0);
-        let directory = std::env::var_os("USERPROFILE")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir)
-            .join("Videos")
-            .join("RustLabs");
+        let directory = crate::paths::videos_dir();
         let path = directory.join(format!("rustlabs-{stamp}.mp4"));
         let info = self.start_display_recording(&path, VideoEncoderChoice::Auto)?;
         self.last_recording_path = Some(info.path.clone());
@@ -1992,6 +1951,7 @@ impl Session {
         Ok(())
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn move_drag(
         &self,
         name: String,
@@ -2094,6 +2054,7 @@ impl Session {
         Ok(())
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn apply_resize(
         &mut self,
         name: &str,
@@ -2308,7 +2269,7 @@ impl Session {
         let filters = source.get_active_filters().map_err(engine)?;
         let filter = filters
             .iter()
-            .find(|pair| pair.get_inner().name().to_string() == filter_name)
+            .find(|pair| pair.get_inner().name() == filter_name)
             .map(|pair| pair.get_inner())
             .ok_or_else(|| RuntimeError::message("That filter is not on this source."))?;
         if self
@@ -2347,7 +2308,7 @@ impl Session {
         let filters = source.get_active_filters().map_err(engine)?;
         let filter = filters
             .iter()
-            .find(|pair| pair.get_inner().name().to_string() == filter_name)
+            .find(|pair| pair.get_inner().name() == filter_name)
             .map(|pair| pair.get_inner())
             .filter(|_| {
                 !self
@@ -2408,8 +2369,7 @@ impl Session {
             .ok_or_else(|| {
                 RuntimeError::message("That filter isn't available in this OBS runtime.")
             })?;
-        let wants_delay =
-            found_id == "async_delay_filter" || found_id == crate::delay_filter::ID;
+        let wants_delay = found_id == "async_delay_filter" || found_id == crate::delay_filter::ID;
         if wants_delay && source_flags & libobs_wrapper::sys::OBS_SOURCE_VIDEO == 0 {
             return Err(RuntimeError::message(
                 "Video delay holds the picture back, and this source has no video.",
@@ -2781,6 +2741,7 @@ impl Drop for Session {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn hit_handle(
     x: f32,
     y: f32,
@@ -3064,20 +3025,10 @@ fn read_transform(item: &dyn SceneItemTrait) -> Option<SourceTransform> {
     })
 }
 
-/// Lists capturable windows without running on the streaming-engine thread.
-/// A stuck process lookup gives up after a few seconds instead of freezing the studio.
-struct ListedWindow {
-    title: String,
-    product_name: String,
-    executable: String,
-    obs_id: String,
-    pid: u32,
-}
-
 pub(crate) fn capture_titles(game: bool) -> Result<Vec<String>, RuntimeError> {
     let mut titles = Vec::new();
     let mut seen = std::collections::HashSet::new();
-    for window in listed_windows(game)? {
+    for window in platform::capture_windows(game)? {
         let title = if !window.title.is_empty() {
             window.title
         } else if game {
@@ -3091,40 +3042,6 @@ pub(crate) fn capture_titles(game: bool) -> Result<Vec<String>, RuntimeError> {
         titles.push(title);
     }
     Ok(titles)
-}
-
-fn listed_windows(game: bool) -> Result<Vec<ListedWindow>, RuntimeError> {
-    let (tx, rx) = std::sync::mpsc::channel();
-    std::thread::Builder::new()
-        .name("window-list".into())
-        .spawn(move || {
-            let looked_up = if game {
-                GameCaptureSourceBuilder::get_windows(WindowSearchMode::ExcludeMinimized)
-            } else {
-                WindowCaptureSourceBuilder::get_windows(WindowSearchMode::ExcludeMinimized)
-            };
-            let result = looked_up.map(|windows| {
-                windows
-                    .into_iter()
-                    .map(|window| ListedWindow {
-                        title: window.title.unwrap_or_default(),
-                        product_name: window.product_name.unwrap_or_default(),
-                        executable: window.full_exe,
-                        obs_id: window.obs_id,
-                        pid: window.pid,
-                    })
-                    .collect::<Vec<_>>()
-            });
-            let _ = tx.send(result.map_err(|err| err.to_string()));
-        })
-        .map_err(|err| RuntimeError::message(format!("Couldn't look up windows: {err}")))?;
-    match rx.recv_timeout(std::time::Duration::from_secs(8)) {
-        Ok(Ok(windows)) => Ok(windows),
-        Ok(Err(err)) => Err(engine(err)),
-        Err(_) => Err(RuntimeError::message(
-            "Looking up windows took too long. Try again in a moment.",
-        )),
-    }
 }
 
 fn font_json(font: &FontSetting) -> String {
@@ -3305,7 +3222,7 @@ fn parse_field(kind: &PropertyKind, value: &str) -> Result<PropertyValue, Runtim
             let face = parsed
                 .get("face")
                 .and_then(|item| item.as_str())
-                .unwrap_or("Segoe UI");
+                .unwrap_or(platform::font_face());
             let style = parsed
                 .get("style")
                 .and_then(|item| item.as_str())
@@ -3416,12 +3333,78 @@ fn first_list_value(
         })
 }
 
+#[cfg(target_os = "linux")]
+fn linux_startup_paths() -> Option<StartupPaths> {
+    use std::path::PathBuf;
+
+    let explicit = std::env::var_os("RUSTLABS_OBS_ROOT").map(PathBuf::from);
+    let executable = std::env::current_exe().ok()?;
+    let directory = executable.parent()?;
+    let profile = if directory.file_name().is_some_and(|name| name == "deps") {
+        directory.parent()?.to_path_buf()
+    } else {
+        directory.to_path_buf()
+    };
+    let roots = explicit.into_iter().chain(std::iter::once(profile));
+
+    for root in roots {
+        let layout = if root.join("share/obs/libobs").is_dir() {
+            Some((
+                root.join("lib")
+                    .join(linux_lib_triple())
+                    .join("obs-plugins"),
+                root.join("share/obs"),
+            ))
+        } else if root.join("share/libobs").is_dir() {
+            // Bundled Debian/AppImage layout: /usr/lib/rustlabs-obs/{libobs.so, obs-plugins, share}
+            Some((root.join("obs-plugins"), root.join("share")))
+        } else if root.join("usr/local/share/obs/libobs").is_dir() {
+            Some((
+                root.join("usr/local/lib")
+                    .join(linux_lib_triple())
+                    .join("obs-plugins"),
+                root.join("usr/local/share/obs"),
+            ))
+        } else {
+            None
+        };
+
+        if let Some((plugins, data)) = layout {
+            return Some(StartupPaths::new(
+                ObsPath::new(&data.join("libobs").to_string_lossy()),
+                // OBS plugins are flat .so files in one directory on Linux. A
+                // %module% here would make libobs look for per-module folders.
+                ObsPath::new(&plugins.to_string_lossy()),
+                ObsPath::new(&format!("{}/%module%", data.join("obs-plugins").display())),
+            ));
+        }
+
+        // Development staging created by crates/obs-runtime/build.rs.
+        if root.join("data/libobs").is_dir() {
+            return Some(StartupPaths::new(
+                ObsPath::new(&root.join("data/libobs").to_string_lossy()),
+                ObsPath::new(&root.join("obs-plugins/64bit").to_string_lossy()),
+                ObsPath::new(&format!(
+                    "{}/%module%",
+                    root.join("data/obs-plugins").display()
+                )),
+            ));
+        }
+    }
+    None
+}
+
+#[cfg(target_os = "linux")]
+fn linux_lib_triple() -> &'static str {
+    match std::env::consts::ARCH {
+        "aarch64" => "aarch64-linux-gnu",
+        "arm" => "arm-linux-gnueabihf",
+        _ => "x86_64-linux-gnu",
+    }
+}
+
 fn collection_path() -> PathBuf {
-    std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
-        .join("RustLabs")
-        .join("studio.json")
+    crate::paths::data_dir().join("studio.json")
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]

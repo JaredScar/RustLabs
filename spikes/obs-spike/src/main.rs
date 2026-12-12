@@ -158,17 +158,27 @@ fn main() -> anyhow::Result<()> {
                 "browser_source loaded: {}",
                 caps.has_source("browser_source")
             );
-            if caps.nvenc_h264_ids().is_empty() {
-                bail!("NVENC H.264 is not in the encoder list");
-            }
-            let output = output.unwrap_or_else(|| default_output("nvenc.mp4"));
-            let info = runtime.record_display(&output, seconds, VideoEncoderChoice::Nvenc)?;
+            let (choice, check_nvenc) = if caps.nvenc_h264_ids().is_empty() {
+                println!("NVENC H.264 is not available; recording with x264 instead.");
+                (VideoEncoderChoice::X264, false)
+            } else {
+                (VideoEncoderChoice::Nvenc, true)
+            };
+            let output = output.unwrap_or_else(|| {
+                default_output(if check_nvenc {
+                    "nvenc.mp4"
+                } else {
+                    "software.mp4"
+                })
+            });
+            let info = runtime.record_display(&output, seconds, choice)?;
             println!(
-                "NVENC recording {} used {}",
+                "{} recording {} used {}",
+                if check_nvenc { "NVENC" } else { "Software" },
                 info.path.display(),
                 info.video_encoder_id
             );
-            if !info.video_encoder_id.to_ascii_lowercase().contains("nvenc") {
+            if check_nvenc && !info.video_encoder_id.to_ascii_lowercase().contains("nvenc") {
                 bail!(
                     "expected an NVENC encoder id, got {}",
                     info.video_encoder_id
