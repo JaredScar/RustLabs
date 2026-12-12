@@ -4,36 +4,36 @@
     <span class="mark" data-tauri-drag-region aria-hidden="true">
       <svg viewBox="0 0 24 24"><path d="M8.2 6.2v11.6L18 12 8.2 6.2z" /></svg>
     </span>
-    <nav class="tabs" aria-label="Studio">
+    <nav class="tabs" [attr.aria-label]="'Studio' | t">
       <button type="button" class="tab" [class.on]="page() === 'editor'" (click)="showPage('editor')">
         <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="12" rx="1.5" /><path d="M9 20h6" /></svg>
-        Editor
+        {{ 'Editor' | t }}
       </button>
       <button type="button" class="tab" [class.on]="page() === 'layouts'" (click)="showPage('layouts')">
         <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1" /><rect x="13" y="4" width="7" height="7" rx="1" /><rect x="4" y="13" width="7" height="7" rx="1" /><rect x="13" y="13" width="7" height="7" rx="1" /></svg>
-        Layouts
+        {{ 'Layouts' | t }}
       </button>
       <button type="button" class="tab" [class.on]="page() === 'overlays'" (click)="showPage('overlays')">
         <svg viewBox="0 0 24 24"><path d="M12 4l8 4.5v7L12 20l-8-4.5v-7L12 4z" /><path d="M4 8.5L12 13l8-4.5" /></svg>
-        Overlays
+        {{ 'Overlays' | t }}
       </button>
     </nav>
     <div class="spacer" data-tauri-drag-region></div>
-    <label class="toggle">Dual Output <input type="checkbox" (click)="$event.preventDefault(); setDual()" /></label>
-    <label class="toggle">Studio Mode <input type="checkbox" [checked]="studioMode()" (change)="setStudio(boolValue($event))" /></label>
+    <label class="toggle">{{ 'Dual Output' | t }} <input type="checkbox" (click)="$event.preventDefault(); setDual()" /></label>
+    <label class="toggle">{{ 'Studio Mode' | t }} <input type="checkbox" [checked]="studioMode()" (change)="setStudio(boolValue($event))" /></label>
     <div class="history">
-      <button type="button" class="icon-btn" title="Undo" (click)="undoEdit()">
+      <button type="button" class="icon-btn" [title]="'Undo' | t" (click)="undoEdit()">
         <svg viewBox="0 0 24 24"><path d="M8 6L4 10l4 4" /><path d="M4 10h8a6 6 0 1 1-1.6 4" /></svg>
       </button>
-      <button type="button" class="icon-btn" title="Redo" (click)="redoEdit()">
+      <button type="button" class="icon-btn" [title]="'Redo' | t" (click)="redoEdit()">
         <svg viewBox="0 0 24 24"><path d="M16 6l4 4-4 4" /><path d="M20 10h-8a6 6 0 1 0 1.6 4" /></svg>
       </button>
-      <button type="button" class="icon-btn" title="Settings" (click)="openSettings()">
+      <button type="button" class="icon-btn" [title]="'Settings' | t" (click)="openSettings()">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6" /></svg>
       </button>
     </div>
     <div class="winctl">
-      <button type="button" aria-label="Minimize" (click)="minimize()">
+      <button type="button" [attr.aria-label]="'Minimize' | t" (click)="minimize()">
         <svg viewBox="0 0 12 12"><path d="M2 6h8" /></svg>
       </button>
       <button type="button" [attr.aria-label]="maximized() ? 'Restore' : 'Maximize'" (click)="toggleMaximize()">
@@ -43,7 +43,7 @@
           <svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="0.6" /></svg>
         }
       </button>
-      <button type="button" class="close" aria-label="Close" (click)="closeWindow()">
+      <button type="button" class="close" [attr.aria-label]="'Close' | t" (click)="closeWindow()">
         <svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" /></svg>
       </button>
     </div>
@@ -59,17 +59,17 @@
         @if (studioMode() || selected()) {
           <div class="canvas-bar">
             @if (studioMode()) {
-              <span class="tag">Preview</span>
+              <span class="tag">{{ 'Preview' | t }}</span>
               <strong>{{ sceneName() }}</strong>
-              <button type="button" class="cut" [class.armed]="sceneName() !== programScene()" (click)="cutProgram()">Cut</button>
-              <span class="tag">Program</span>
+              <button type="button" class="cut" [class.armed]="sceneName() !== programScene()" (click)="cutProgram()">{{ 'Cut' | t }}</button>
+              <span class="tag">{{ 'Program' | t }}</span>
               <strong>{{ programScene() }}</strong>
             }
             <span class="grow"></span>
             @if (selected()) {
               <span class="hint">{{ selected() }}</span>
-              <button type="button" class="text-btn" (click)="placeSource('fit')">Fit</button>
-              <button type="button" class="text-btn" (click)="placeSource('corner')">Corner</button>
+              <button type="button" class="text-btn" (click)="placeSource('fit')">{{ 'Fit' | t }}</button>
+              <button type="button" class="text-btn" (click)="placeSource('corner')">{{ 'Corner' | t }}</button>
             }
           </div>
         }
@@ -84,14 +84,14 @@
             <div #preview class="preview"></div>
           </div>
           @if (!placed('display', 'stage')) {
-            <p class="hint">The editor display is hidden in this layout.</p>
+            <p class="hint">{{ 'The editor display is hidden in this layout.' | t }}</p>
           }
         </div>
       </section>
     @if (page() === 'layouts') {
       <section class="layout-editor">
         <div class="layout-top">
-          <label>Current layout
+          <label>{{ 'Current layout' | t }}
             <select (change)="chooseLayout(textValue($event))">
               @for (item of layouts(); track item.id) {
                 <option [value]="item.id" [selected]="item.id === layoutId()">{{ item.name }}</option>
@@ -100,19 +100,19 @@
           </label>
           @if (namingLayout()) {
             <form class="inline" (submit)="addLayout($event)">
-              <input [value]="layoutDraft()" (input)="layoutDraft.set(textValue($event))" placeholder="Layout name" maxlength="32" autofocus />
-              <button type="submit" class="text-btn">Add</button>
-              <button type="button" class="text-btn" (click)="namingLayout.set(false)">Cancel</button>
+              <input [value]="layoutDraft()" (input)="layoutDraft.set(textValue($event))" [placeholder]="'Layout name' | t" maxlength="32" autofocus />
+              <button type="submit" class="text-btn">{{ 'Add' | t }}</button>
+              <button type="button" class="text-btn" (click)="namingLayout.set(false)">{{ 'Cancel' | t }}</button>
             </form>
           } @else {
-            <button type="button" class="golive" (click)="startLayout()">Add layout</button>
+            <button type="button" class="golive" (click)="startLayout()">{{ 'Add layout' | t }}</button>
           }
           <span class="grow"></span>
-          <button type="button" class="save" (click)="saveLayout()">Save changes</button>
+          <button type="button" class="save" (click)="saveLayout()">{{ 'Save changes' | t }}</button>
         </div>
         <div class="layout-body" [class.flip]="layout().side === 'left'">
           <aside>
-            <h3>Layouts</h3>
+            <h3>{{ 'Layouts' | t }}</h3>
             <div class="thumbs">
               @for (item of layouts(); track item.id) {
                 <button type="button" [class.on]="item.id === layoutId()" (click)="chooseLayout(item.id)" [title]="item.name" [attr.aria-label]="item.name">
@@ -123,41 +123,41 @@
                 </button>
               }
               @for (slot of layoutSlots(); track slot) {
-                <button type="button" class="empty" title="Add layout" (click)="startLayout()"></button>
+                <button type="button" class="empty" [title]="'Add layout' | t" (click)="startLayout()"></button>
               }
             </div>
             @if (layouts().length > 1) {
-              <button type="button" class="text-btn danger layout-remove" (click)="removeLayout()">Remove layout</button>
+              <button type="button" class="text-btn danger layout-remove" (click)="removeLayout()">{{ 'Remove layout' | t }}</button>
             }
-            <h3>Dock layout</h3>
+            <h3>{{ 'Dock layout' | t }}</h3>
             <div class="pair icons">
               <button type="button" class="layout-icon" [class.on]="!layout().stacked" (click)="setDockStacked(false)">
                 <span class="icon-single" aria-hidden="true"><i></i><i></i><i></i></span>
-                Single
+                {{ 'Single' | t }}
               </button>
               <button type="button" class="layout-icon" [class.on]="layout().stacked" (click)="setDockStacked(true)">
                 <span class="icon-stacked" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                Stacked
+                {{ 'Stacked' | t }}
               </button>
             </div>
-            <h3>Dock position</h3>
+            <h3>{{ 'Dock position' | t }}</h3>
             <div class="pair icons">
               <button type="button" class="layout-icon" [class.on]="layout().side === 'left'" (click)="setDockSide('left')">
                 <span class="icon-left" aria-hidden="true"><i></i><b></b></span>
-                Left
+                {{ 'Left' | t }}
               </button>
               <button type="button" class="layout-icon" [class.on]="layout().side === 'right'" (click)="setDockSide('right')">
                 <span class="icon-right" aria-hidden="true"><b></b><i></i></span>
-                Right
+                {{ 'Right' | t }}
               </button>
             </div>
-            <h3>Elements</h3>
-            <p class="hint">Drag and drop to edit.</p>
+            <h3>{{ 'Elements' | t }}</h3>
+            <p class="hint">{{ 'Drag and drop to edit.' | t }}</p>
             <ul class="elements">
               @for (item of layoutElements; track item.key) {
                 <li draggable="true" [class.dim]="!elementOn(item.key)" (dragstart)="dragElement(item.key, $event)" (click)="toggleLayoutElement(item.key)">
                   <span class="grip" aria-hidden="true"></span>
-                  {{ item.label }}
+                  {{ item.label | t }}
                 </li>
               }
             </ul>
@@ -171,9 +171,9 @@
               (drop)="dropElement('stage', $event)"
             >
               @for (key of keysIn(layout(), 'stage'); track key) {
-                <em draggable="true" (dragstart)="dragElement(key, $event)">{{ elementLabel(key) }}</em>
+                <em draggable="true" (dragstart)="dragElement(key, $event)">{{ elementLabel(key) | t }}</em>
               }
-              @if (keysIn(layout(), 'stage').length === 0) { <em>Editor display</em> }
+              @if (keysIn(layout(), 'stage').length === 0) { <em>{{ 'Editor display' | t }}</em> }
             </div>
             <div
               class="block strip"
@@ -183,8 +183,8 @@
               (dragleave)="leaveLayoutDrop('feed')"
               (drop)="dropElement('feed', $event)"
             >
-              @if (placed('feed', 'feed')) { <em draggable="true" (dragstart)="dragElement('feed', $event)">Mini feed</em> }
-              @if (!placed('feed', 'feed')) { <em>Mini feed</em> }
+              @if (placed('feed', 'feed')) { <em draggable="true" (dragstart)="dragElement('feed', $event)">{{ 'Mini feed' | t }}</em> }
+              @if (!placed('feed', 'feed')) { <em>{{ 'Mini feed' | t }}</em> }
             </div>
             <div
               class="wire-row"
@@ -195,9 +195,9 @@
               (drop)="dropElement('row', $event)"
             >
               @for (key of keysIn(layout(), 'row'); track key) {
-                <div class="block" draggable="true" (dragstart)="dragElement(key, $event)">{{ elementLabel(key) }}</div>
+                <div class="block" draggable="true" (dragstart)="dragElement(key, $event)">{{ elementLabel(key) | t }}</div>
               }
-              @if (keysIn(layout(), 'row').length === 0) { <div class="block">Dock</div> }
+              @if (keysIn(layout(), 'row').length === 0) { <div class="block">{{ 'Dock' | t }}</div> }
             </div>
           </div>
           <div
@@ -211,7 +211,7 @@
               @if (sideDockLabels().length === 0) { Dock }
               @for (label of sideDockLabels(); track label) { <em>{{ label }}</em> }
             </div>
-            <div class="block tall" [class.dim]="!placed('chat', 'side')">Chat</div>
+            <div class="block tall" [class.dim]="!placed('chat', 'side')">{{ 'Chat' | t }}</div>
           </div>
         </div>
       </section>
@@ -221,36 +221,36 @@
         <div class="catalog-bar">
           <button type="button" class="pill home" [class.on]="!overlayHelp()" (click)="overlayHelp.set(false); overlayQuery.set('')">
             <svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z" /></svg>
-            Home
+            {{ 'Home' | t }}
           </button>
           <label class="search">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" /><path d="M16 16l4 4" /></svg>
-            <input placeholder="Advanced search" [value]="overlayQuery()" (input)="overlayQuery.set(textValue($event))" />
+            <input [placeholder]="'Advanced search' | t" [value]="overlayQuery()" (input)="overlayQuery.set(textValue($event))" />
           </label>
           <button type="button" class="pill" [class.on]="overlayHelp()" (click)="overlayHelp.set(!overlayHelp())">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M12 11v5M12 8h.01" /></svg>
-            Help
+            {{ 'Help' | t }}
           </button>
         </div>
         @if (overlayHelp()) {
           <form class="overlay-form help-card" (submit)="$event.preventDefault(); saveOverlay()">
-            <h2>Alert box</h2>
-            <p>Paste a browser-source URL. It is added to the scene you are editing.</p>
-            <label>Alert box URL
+            <h2>{{ 'Alert box' | t }}</h2>
+            <p>{{ 'Paste a browser-source URL. It is added to the scene you are editing.' | t }}</p>
+            <label>{{ 'Alert box URL' | t }}
               <input [value]="overlayUrl()" (input)="overlayUrl.set(textValue($event))" placeholder="https://" spellcheck="false" />
             </label>
-            <button type="submit" class="golive">Add alert box</button>
+            <button type="submit" class="golive">{{ 'Add alert box' | t }}</button>
           </form>
         } @else {
           <div class="overlay-hero">
             <div class="stage-sky" aria-hidden="true"></div>
             <div class="overlay-copy">
-              <h2><span class="spark">✦</span> Scene frames <em>New</em></h2>
-              <p>Put a camera, a title, and an alert box on the scene you are editing.</p>
+              <h2><span class="spark">✦</span> {{ 'Scene frames' | t }} <em>{{ 'New' | t }}</em></h2>
+              <p>{{ 'Put a camera, a title, and an alert box on the scene you are editing.' | t }}</p>
             </div>
             <div class="overlay-stage" aria-hidden="true">
               <div class="stage-board">
-                <div class="stage-score"><span>Round</span><b>1</b><span>Kills</span><b>0</b></div>
+                <div class="stage-score"><span>{{ 'Round' | t }}</span><b>1</b><span>{{ 'Kills' | t }}</span><b>0</b></div>
                 <div class="stage-cam"></div>
                 <div class="stage-meter"></div>
               </div>
@@ -259,13 +259,13 @@
           <div class="theme-row">
             @for (theme of overlayResults(); track theme.id) {
               <button type="button" (click)="useTemplate(theme.template)">
-                <i [class]="theme.art"><span>Scene</span></i>
+                <i [class]="theme.art"><span>{{ 'Scene' | t }}</span></i>
                 <strong>{{ theme.name }}</strong>
                 <small>{{ theme.detail }}</small>
               </button>
             }
             @if (overlayResults().length === 0) {
-              <p class="hint">No scene frames match that search.</p>
+              <p class="hint">{{ 'No scene frames match that search.' | t }}</p>
             }
           </div>
         }
@@ -275,44 +275,44 @@
       <aside class="inspector">
         <div class="pane-head">
           <h2>{{ info.name }}</h2>
-          <button type="button" class="icon-btn" title="Close" (click)="closeInspector()">
+          <button type="button" class="icon-btn" [title]="'Close' | t" (click)="closeInspector()">
             <svg viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4z" /></svg>
           </button>
         </div>
-        <p class="hint">{{ kindLabel(info.kind) }}</p>
+        <p class="hint">{{ kindLabel(info.kind) | t }}</p>
         @if (info.transform; as transform) {
-          <h3>Transform</h3>
+          <h3>{{ 'Transform' | t }}</h3>
           <div class="props">
-            <label>X<input type="number" [value]="transform.x" (change)="setTransform({ x: numberValue($event) })" /></label>
-            <label>Y<input type="number" [value]="transform.y" (change)="setTransform({ y: numberValue($event) })" /></label>
-            <label>Scale<input type="number" min="1" max="400" [value]="percent(transform.scaleX)" (change)="setTransform({ scaleX: numberValue($event) / 100, scaleY: numberValue($event) / 100 })" /></label>
-            <label>Rotate<input type="number" [value]="transform.rotation" (change)="setTransform({ rotation: numberValue($event) })" /></label>
-            <label>Crop L<input type="number" min="0" [value]="transform.cropLeft" (change)="setTransform({ cropLeft: numberValue($event) })" /></label>
-            <label>Crop T<input type="number" min="0" [value]="transform.cropTop" (change)="setTransform({ cropTop: numberValue($event) })" /></label>
-            <label>Crop R<input type="number" min="0" [value]="transform.cropRight" (change)="setTransform({ cropRight: numberValue($event) })" /></label>
-            <label>Crop B<input type="number" min="0" [value]="transform.cropBottom" (change)="setTransform({ cropBottom: numberValue($event) })" /></label>
-            <label class="check"><input type="checkbox" [checked]="transform.locked" (change)="setTransform({ locked: boolValue($event) })" /> Lock</label>
+            <label>{{ 'X' | t }}<input type="number" [value]="transform.x" (change)="setTransform({ x: numberValue($event) })" /></label>
+            <label>{{ 'Y' | t }}<input type="number" [value]="transform.y" (change)="setTransform({ y: numberValue($event) })" /></label>
+            <label>{{ 'Scale' | t }}<input type="number" min="1" max="400" [value]="percent(transform.scaleX)" (change)="setTransform({ scaleX: numberValue($event) / 100, scaleY: numberValue($event) / 100 })" /></label>
+            <label>{{ 'Rotate' | t }}<input type="number" [value]="transform.rotation" (change)="setTransform({ rotation: numberValue($event) })" /></label>
+            <label>{{ 'Crop L' | t }}<input type="number" min="0" [value]="transform.cropLeft" (change)="setTransform({ cropLeft: numberValue($event) })" /></label>
+            <label>{{ 'Crop T' | t }}<input type="number" min="0" [value]="transform.cropTop" (change)="setTransform({ cropTop: numberValue($event) })" /></label>
+            <label>{{ 'Crop R' | t }}<input type="number" min="0" [value]="transform.cropRight" (change)="setTransform({ cropRight: numberValue($event) })" /></label>
+            <label>{{ 'Crop B' | t }}<input type="number" min="0" [value]="transform.cropBottom" (change)="setTransform({ cropBottom: numberValue($event) })" /></label>
+            <label class="check"><input type="checkbox" [checked]="transform.locked" (change)="setTransform({ locked: boolValue($event) })" /> {{ 'Lock' | t }}</label>
           </div>
         }
         @if (info.kind === 'audio') {
-          <h3>Audio</h3>
+          <h3>{{ 'Audio' | t }}</h3>
           <div class="props stack">
             <label>
-              Monitor
+              {{ 'Monitor' | t }}
               <select [value]="monitorOf(info.name)" (change)="setMonitor(info.name, textValue($event))">
-                <option value="off">Off</option>
-                <option value="monitor">Headphones only</option>
-                <option value="both">Headphones and stream</option>
+                <option value="off">{{ 'Off' | t }}</option>
+                <option value="monitor">{{ 'Headphones only' | t }}</option>
+                <option value="both">{{ 'Headphones and stream' | t }}</option>
               </select>
             </label>
             <label>
-              Sync (ms)
+              {{ 'Sync (ms)' | t }}
               <input type="number" min="-20000" max="20000" [value]="syncOf(info.name)" (change)="setSync(info.name, numberValue($event))" />
             </label>
           </div>
         }
         @if (info.fields.length > 0) {
-          <h3>Properties</h3>
+          <h3>{{ 'Properties' | t }}</h3>
           <div class="props stack">
             @for (field of info.fields; track field.name) {
               @if (field.kind === 'info') {
@@ -340,7 +340,7 @@
                   @case ('color-alpha') {
                     <span class="color-field">
                       <input type="color" [value]="obsColorHex(field.value)" (input)="setObsColor(field, textValue($event))" />
-                      <input type="range" min="0" max="100" [value]="obsAlphaPercent(field.value)" (input)="setObsAlpha(field, numberValue($event))" aria-label="Opacity" />
+                      <input type="range" min="0" max="100" [value]="obsAlphaPercent(field.value)" (input)="setObsAlpha(field, numberValue($event))" [attr.aria-label]="'Opacity' | t" />
                     </span>
                   }
                   @case ('font') {
@@ -351,10 +351,10 @@
                         }
                       </select>
                       <span class="font-size">
-                        <input type="number" min="8" max="256" [value]="fontOf(field.value).size" (input)="setFont(field, { size: numberValue($event) })" aria-label="Font size" />
+                        <input type="number" min="8" max="256" [value]="fontOf(field.value).size" (input)="setFont(field, { size: numberValue($event) })" [attr.aria-label]="'Font size' | t" />
                         <span class="check">
                           <input type="checkbox" [checked]="fontBold(field.value)" (change)="setFont(field, { bold: boolValue($event) })" />
-                          Bold
+                          {{ 'Bold' | t }}
                         </span>
                       </span>
                     </span>
@@ -393,15 +393,15 @@
             }
           </div>
         }
-        <h3>Filters</h3>
+        <h3>{{ 'Filters' | t }}</h3>
         @if (info.filters.length === 0) {
-          <p class="hint">No filters on this source.</p>
+          <p class="hint">{{ 'No filters on this source.' | t }}</p>
         } @else {
           @for (filter of info.filters; track filter.name) {
             <section class="filter-card">
               <div class="filter-head">
                 <strong>{{ filter.name }}</strong>
-                <button type="button" class="icon-btn" title="Remove filter" (click)="removeFilter(filter.name)">
+                <button type="button" class="icon-btn" [title]="'Remove filter' | t" (click)="removeFilter(filter.name)">
                   <svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4.5h6V7M7.5 7l.8 12.5h7.4L16.5 7" /></svg>
                 </button>
               </div>
@@ -446,7 +446,7 @@
           }
         }
         @if (info.availableFilters.length === 0) {
-          <p class="hint">This runtime has no filters to add.</p>
+          <p class="hint">{{ 'This runtime has no filters to add.' | t }}</p>
         } @else {
           <div class="inline">
             <select #filterSelect (change)="filterChoice.set(filterSelect.value)">
@@ -454,7 +454,7 @@
                 <option [value]="choice.id" [selected]="choice.id === (filterChoice() || info.availableFilters[0].id)">{{ choice.label }}</option>
               }
             </select>
-            <button type="button" class="text-btn" (click)="addFilter(filterSelect.value)">Add</button>
+            <button type="button" class="text-btn" (click)="addFilter(filterSelect.value)">{{ 'Add' | t }}</button>
           </div>
         }
         @if (filterNote()) {
@@ -466,25 +466,25 @@
 
   <section class="feed" [class.off]="page() !== 'editor' || !placed('feed', 'feed')">
     <div class="feed-head">
-      <h2>Mini Feed</h2>
+      <h2>{{ 'Mini Feed' | t }}</h2>
       <span class="pane-tools">
-        <button type="button" class="icon-btn" [class.on]="feedHeld()" title="Pause feed" (click)="feedHeld.set(!feedHeld())">
+        <button type="button" class="icon-btn" [class.on]="feedHeld()" [title]="'Pause feed' | t" (click)="feedHeld.set(!feedHeld())">
           <svg viewBox="0 0 24 24"><rect class="mark-fill" x="7" y="5" width="3.2" height="14" rx="0.7" /><rect class="mark-fill" x="13.8" y="5" width="3.2" height="14" rx="0.7" /></svg>
         </button>
-        <button type="button" class="icon-btn" title="Clear feed" (click)="clearFeed()">
+        <button type="button" class="icon-btn" [title]="'Clear feed' | t" (click)="clearFeed()">
           <svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4.5h6V7M7.5 7l.8 12.5h7.4L16.5 7" /></svg>
         </button>
       </span>
     </div>
     <ul>
       @if (feed().length === 0 && !streaming()) {
-        <li class="quiet"><time></time><span class="feed-copy">Studio events show up here.</span></li>
+        <li class="quiet"><time></time><span class="feed-copy">{{ 'Studio events show up here.' | t }}</span></li>
       }
       @for (item of feed(); track item.id) {
         <li><time>{{ ago(item.at) }}</time><span class="feed-copy">{{ item.text }}</span></li>
       }
       @if (streaming()) {
-        <li><time>now</time><span class="feed-copy">{{ healthLine() }}</span></li>
+        <li><time>{{ 'now' | t }}</time><span class="feed-copy">{{ healthLine() }}</span></li>
       }
     </ul>
   </section>
@@ -492,15 +492,15 @@
   <ng-template #scenePane>
     <section class="pane">
       <div class="pane-head">
-        <h2>Scenes</h2>
-        <button type="button" class="icon-btn" title="New scene" (click)="showSceneForm.set(!showSceneForm())">
+        <h2>{{ 'Scenes' | t }}</h2>
+        <button type="button" class="icon-btn" [title]="'New scene' | t" (click)="showSceneForm.set(!showSceneForm())">
           <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
         </button>
       </div>
       @if (showSceneForm()) {
         <form class="inline" (submit)="createScene($event)">
-          <input placeholder="Scene name" [value]="sceneDraft()" (input)="sceneDraft.set($any($event.target).value)" />
-          <button type="submit" class="text-btn">Add</button>
+          <input [placeholder]="'Scene name' | t" [value]="sceneDraft()" (input)="sceneDraft.set($any($event.target).value)" />
+          <button type="submit" class="text-btn">{{ 'Add' | t }}</button>
         </form>
       }
       <ul class="scenes">
@@ -510,10 +510,10 @@
               {{ scene }}
             </button>
             <span class="scene-actions">
-              <button type="button" class="icon-btn" title="Duplicate" (click)="duplicateScene(scene)">
+              <button type="button" class="icon-btn" [title]="'Duplicate' | t" (click)="duplicateScene(scene)">
                 <svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="1.5" /><rect x="4" y="4" width="11" height="11" rx="1.5" /></svg>
               </button>
-              <button type="button" class="icon-btn" title="Delete" (click)="askDeleteScene(scene)">
+              <button type="button" class="icon-btn" [title]="'Delete' | t" (click)="askDeleteScene(scene)">
                 <svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4.5h6V7M7.5 7l.8 12.5h7.4L16.5 7" /></svg>
               </button>
             </span>
@@ -525,8 +525,8 @@
   <ng-template #sourcePane>
     <section class="pane">
       <div class="pane-head">
-        <h2>Sources</h2>
-        <button type="button" class="icon-btn" title="Add source" (click)="openPicker()">
+        <h2>{{ 'Sources' | t }}</h2>
+        <button type="button" class="icon-btn" [title]="'Add source' | t" (click)="openPicker()">
           <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
         </button>
       </div>
@@ -539,13 +539,13 @@
             <span class="source-name">{{ source.name }}</span>
             <span class="tools">
               @if (source.kind !== 'audio') {
-                <button type="button" class="icon-btn" title="Move up" (click)="$event.stopPropagation(); moveSource(source.name, 'up')">
+                <button type="button" class="icon-btn" [title]="'Move up' | t" (click)="$event.stopPropagation(); moveSource(source.name, 'up')">
                   <svg viewBox="0 0 24 24"><path d="M12 7l6 7H6l6-7z" /></svg>
                 </button>
-                <button type="button" class="icon-btn" title="Move down" (click)="$event.stopPropagation(); moveSource(source.name, 'down')">
+                <button type="button" class="icon-btn" [title]="'Move down' | t" (click)="$event.stopPropagation(); moveSource(source.name, 'down')">
                   <svg viewBox="0 0 24 24"><path d="M12 17l-6-7h12l-6 7z" /></svg>
                 </button>
-                <button type="button" class="icon-btn" title="Remove" (click)="$event.stopPropagation(); askRemoveSource(source.name)">
+                <button type="button" class="icon-btn" [title]="'Remove' | t" (click)="$event.stopPropagation(); askRemoveSource(source.name)">
                   <svg viewBox="0 0 24 24"><path d="M8 7h8l-.6 12H8.6L8 7zm2-3h4l1 2H9l1-2zM6 6h12v2H6V6z" /></svg>
                 </button>
               }
@@ -554,7 +554,7 @@
               type="button"
               class="lock"
               [class.on]="source.locked"
-              title="{{ source.locked ? 'Unlock' : 'Lock' }}"
+              [title]="(source.locked ? 'Unlock' : 'Lock') | t"
               (click)="$event.stopPropagation(); toggleLock(source)"
             >
               @if (source.locked) {
@@ -586,14 +586,14 @@
       <div class="pane-head spread">
         <span class="pane-title">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16" /><circle class="mark-fill" cx="6" cy="15" r="1.7" /><circle class="mark-fill" cx="12" cy="8" r="1.7" /><circle class="mark-fill" cx="18" cy="12" r="1.7" /></svg>
-          <h2>Mixer</h2>
+          <h2>{{ 'Mixer' | t }}</h2>
         </span>
-        <button type="button" class="icon-btn" title="Audio settings" (click)="focusMixer()">
+        <button type="button" class="icon-btn" [title]="'Audio settings' | t" (click)="focusMixer()">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6" /></svg>
         </button>
       </div>
       @if (audio().length === 0) {
-        <p class="hint">Desktop and microphone appear here when the audio devices are available.</p>
+        <p class="hint">{{ 'Desktop and microphone appear here when the audio devices are available.' | t }}</p>
       }
       <div class="channels">
         @for (channel of audio(); track channel.name) {
@@ -622,7 +622,7 @@
                 <svg viewBox="0 0 24 24"><path d="M4 9.5h3.2L11 6v12l-3.8-3.5H4zM15 9.5a3.2 3.2 0 0 1 0 5M17.6 7.2a6.4 6.4 0 0 1 0 9.6" /></svg>
               }
             </button>
-              <button type="button" class="icon-btn" title="Audio settings" (click)="selectSource(channel.name)">
+              <button type="button" class="icon-btn" [title]="'Audio settings' | t" (click)="selectSource(channel.name)">
                 <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6" /></svg>
               </button>
             </div>
@@ -634,15 +634,15 @@
   <ng-template #chatPane>
     <section class="pane chat-pane">
       <div class="pane-head">
-        <h2>Chat</h2>
+        <h2>{{ 'Chat' | t }}</h2>
       </div>
-      <p class="hint">Chat is not connected to a channel.</p>
+      <p class="hint">{{ 'Chat is not connected to a channel.' | t }}</p>
     </section>
   </ng-template>
   <ng-template #previewPane>
     <section class="pane">
       <div class="pane-head">
-        <h2>Stream</h2>
+        <h2>{{ 'Stream' | t }}</h2>
       </div>
       <p class="hint">{{ sceneName() }}</p>
       <p class="hint">{{ outputLine() }}</p>
@@ -650,7 +650,7 @@
   </ng-template>
   <ng-template #feedPane>
     <section class="pane">
-      <div class="pane-head"><h2>Mini Feed</h2></div>
+      <div class="pane-head"><h2>{{ 'Mini Feed' | t }}</h2></div>
       <ul class="scenes">
         @for (item of feed(); track item.id) {
           <li class="quiet">{{ item.text }}</li>
@@ -689,14 +689,14 @@
   </div>
 
   <footer>
-    <p class="promo">Animated overlays and alerts for every stream</p>
+    <p class="promo">{{ 'Animated overlays and alerts for every stream' | t }}</p>
     <p class="hint">{{ streaming() ? healthLine() : '' }}</p>
     <div class="go">
-      <button type="button" class="text-btn" (click)="testWidgets()">Test widgets</button>
+      <button type="button" class="text-btn" (click)="testWidgets()">{{ 'Test widgets' | t }}</button>
       <button type="button" class="record" [class.on]="recording()" (click)="toggleRecord()" [attr.aria-label]="recording() ? 'Stop recording' : 'Start recording'">
         <i></i>
       </button>
-      <button type="button" class="icon-btn" title="Settings" (click)="openSettings()">
+      <button type="button" class="icon-btn" [title]="'Settings' | t" (click)="openSettings()">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6" /></svg>
       </button>
       <button type="button" class="golive" [class.on]="streaming()" (click)="toggleStream()">
@@ -710,37 +710,38 @@
   <div class="modal" (click)="closeSettings()">
     <div class="settings" (click)="$event.stopPropagation()">
       <aside>
-        <strong>Settings</strong>
-        <input placeholder="Search" />
+        <strong>{{ 'Settings' | t }}</strong>
+        <input [placeholder]="'Search' | t" />
         @for (section of settingSections; track section) {
-          <button type="button" [class.on]="settingsSection() === section" (click)="settingsSection.set(section)">{{ section }}</button>
+          <button type="button" [class.on]="settingsSection() === section" (click)="settingsSection.set(section)">{{ section | t }}</button>
         }
       </aside>
       <div>
         <div class="pane-head">
-          <h2>{{ settingsSection() }}</h2>
-          <button type="button" class="icon-btn" (click)="closeSettings()" aria-label="Close">
+          <h2>{{ settingsSection() | t }}</h2>
+          <button type="button" class="icon-btn" (click)="closeSettings()" [attr.aria-label]="'Close' | t">
             <svg viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4z" /></svg>
           </button>
         </div>
         @if (settingsSection() === 'General') {
-          <label>Language
-            <select>
-              <option>English</option>
+          <label>{{ 'Language' | t }}
+            <select [value]="i18n.lang()" (change)="setLanguage(textValue($event))">
+              <option value="en">{{ 'English' | t }}</option>
+              <option value="de">Deutsch</option>
             </select>
           </label>
-          <label class="check"><input type="checkbox" [checked]="confirmLive()" (change)="confirmLive.set(boolValue($event))" /> Confirm before going live</label>
+          <label class="check"><input type="checkbox" [checked]="confirmLive()" (change)="confirmLive.set(boolValue($event))" /> {{ 'Confirm before going live' | t }}</label>
         } @else if (settingsSection() === 'Stream') {
-          <label>Server <input [value]="server()" (input)="server.set($any($event.target).value)" spellcheck="false" /></label>
-          <label>Stream key <input type="password" [value]="streamKey()" (input)="streamKey.set($any($event.target).value)" /></label>
-          <label>Video bitrate <input type="number" min="500" max="51200" [value]="bitrate()" (input)="bitrate.set(numberValue($event))" /></label>
+          <label>{{ 'Server' | t }} <input [value]="server()" (input)="server.set($any($event.target).value)" spellcheck="false" /></label>
+          <label>{{ 'Stream key' | t }} <input type="password" [value]="streamKey()" (input)="streamKey.set($any($event.target).value)" /></label>
+          <label>{{ 'Video bitrate' | t }} <input type="number" min="500" max="51200" [value]="bitrate()" (input)="bitrate.set(numberValue($event))" /></label>
         } @else if (settingsSection() === 'Output') {
-          <p class="hint">Recordings go to the Videos folder. Replay buffer is not running.</p>
-          <label>Replay duration <input type="number" min="5" max="120" [value]="replaySeconds()" (change)="replaySeconds.set(numberValue($event))" /></label>
+          <p class="hint">{{ 'Recordings go to the Videos folder. Replay buffer is not running.' | t }}</p>
+          <label>{{ 'Replay duration' | t }} <input type="number" min="5" max="120" [value]="replaySeconds()" (change)="replaySeconds.set(numberValue($event))" /></label>
         } @else if (settingsSection() === 'Video') {
-          <p class="hint">Canvas is 1920×1080 at 60 fps. Hardware encoding is used when the GPU provides it.</p>
+          <p class="hint">{{ 'Canvas is 1920×1080 at 60 fps. Hardware encoding is used when the GPU provides it.' | t }}</p>
         } @else if (settingsSection() === 'Audio') {
-          <p class="hint">Desktop and microphone use the Windows default devices. Levels are on the mixer.</p>
+          <p class="hint">{{ 'Desktop and microphone use the Windows default devices. Levels are on the mixer.' | t }}</p>
         } @else {
           <p class="hint">{{ settingsSection() }} is not available in this build.</p>
         }
@@ -753,8 +754,8 @@
   <div class="modal" (click)="closePicker()">
     <div class="sheet" (click)="$event.stopPropagation()">
       <div class="pane-head">
-        <h2>Add a source</h2>
-        <button type="button" class="icon-btn" (click)="closePicker()" aria-label="Close">
+        <h2>{{ 'Add a source' | t }}</h2>
+        <button type="button" class="icon-btn" (click)="closePicker()" [attr.aria-label]="'Close' | t">
           <svg viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4z" /></svg>
         </button>
       </div>
@@ -765,8 +766,8 @@
               <svg viewBox="0 0 24 24"><path [attr.d]="kindPath(kind.id)" /></svg>
             </span>
             <span>
-              <strong>{{ kind.label }}</strong>
-              <small>{{ kind.hint }}</small>
+              <strong>{{ kind.label | t }}</strong>
+              <small>{{ kind.hint | t }}</small>
             </span>
           </button>
         }
@@ -774,13 +775,13 @@
       @if (draftKind()) {
         <form (submit)="confirmSource($event)">
           <label>
-            Name
+            {{ 'Name' | t }}
             <input [value]="sourceName()" (input)="sourceName.set($any($event.target).value)" />
           </label>
           @if (needsDetail()) {
             @if (draftKind() === 'window' || draftKind() === 'game') {
               @if (choicesLoading()) {
-                <p class="hint">Looking for {{ draftKind() === 'game' ? 'games' : 'windows' }}… The rest of the studio stays usable.</p>
+                <p class="hint">{{ 'Looking for' | t }} {{ (draftKind() === 'game' ? 'games' : 'windows') | t }}… {{ 'The rest of the studio stays usable.' | t }}</p>
               } @else if (choices().length === 0) {
                 <p class="hint">
                   @if (draftKind() === 'game') {
@@ -793,7 +794,7 @@
                 <label>
                   {{ draftKind() === 'game' ? 'Game' : 'Window' }}
                   <select [value]="detail()" (change)="detail.set($any($event.target).value)">
-                    <option value="">Choose one</option>
+                    <option value="">{{ 'Choose one' | t }}</option>
                     @for (choice of choices(); track choice) {
                       <option [value]="choice">{{ choice }}</option>
                     }
@@ -810,7 +811,7 @@
           @if (dialogError()) {
             <p class="error">{{ dialogError() }}</p>
           }
-          <button type="submit" class="golive">Add to {{ sceneName() }}</button>
+          <button type="submit" class="golive">{{ 'Add to' | t }} {{ sceneName() }}</button>
         </form>
       }
     </div>
@@ -829,7 +830,7 @@
         }
       </p>
       <div class="confirm-actions">
-        <button type="button" class="text-btn" (click)="cancelDelete()">Cancel</button>
+        <button type="button" class="text-btn" (click)="cancelDelete()">{{ 'Cancel' | t }}</button>
         <button type="button" class="confirm-delete" (click)="confirmDelete()">
           {{ pending.kind === 'source' ? 'Remove' : 'Delete' }}
         </button>

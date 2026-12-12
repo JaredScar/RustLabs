@@ -1,7 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { afterNextRender, Component, computed, ElementRef, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { I18nService, TranslatePipe } from './i18n';
 
 interface StudioSource {
   name: string;
@@ -284,12 +285,13 @@ interface StudioSnapshot {
 
 @Component({
   selector: 'app-root',
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, TranslatePipe],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
 export class App {
   private readonly preview = viewChild.required<ElementRef<HTMLElement>>('preview');
+  protected readonly i18n = inject(I18nService);
   protected readonly kinds = [
     { id: 'display', label: 'Display', hint: 'A monitor' },
     { id: 'window', label: 'Window', hint: 'One app window' },
@@ -555,9 +557,9 @@ export class App {
       return health.message;
     }
     if (health.reconnecting) {
-      return 'Reconnecting';
+      return this.i18n.t('Reconnecting');
     }
-    return `Dropped frames ${health.droppedFrames}`;
+    return `${this.i18n.t('Dropped frames')} ${health.droppedFrames}`;
   }
 
   protected monitorOf(name: string): string {
@@ -709,12 +711,12 @@ export class App {
 
   protected outputLine(): string {
     if (this.streaming()) {
-      return 'Live output';
+      return this.i18n.t('Live output');
     }
     if (this.recording()) {
-      return 'Recording';
+      return this.i18n.t('Recording');
     }
-    return 'The editor display is the stream output.';
+    return this.i18n.t('The editor display is the stream output.');
   }
 
   protected startLayout(): void {
@@ -810,19 +812,19 @@ export class App {
   protected ago(at: number): string {
     const seconds = Math.max(0, Math.round((this.clock() - at) / 1000));
     if (seconds < 45) {
-      return 'just now';
+      return this.i18n.t('just now');
     }
     const minutes = Math.round(seconds / 60);
     if (minutes < 60) {
-      return minutes === 1 ? '1 minute' : `${minutes} minutes`;
+      return minutes === 1 ? this.i18n.t('1 minute') : `${minutes} ${this.i18n.t('minutes')}`;
     }
     const hours = Math.round(minutes / 60);
     if (hours < 36) {
-      return hours === 1 ? '1 hour' : `${hours} hours`;
+      return hours === 1 ? this.i18n.t('1 hour') : `${hours} ${this.i18n.t('hours')}`;
     }
     const days = Math.round(hours / 24);
     if (days < 26) {
-      return days === 1 ? '1 day' : `${days} days`;
+      return days === 1 ? this.i18n.t('1 day') : `${days} ${this.i18n.t('days')}`;
     }
     const months = Math.max(1, Math.round(days / 30));
     return months === 1 ? 'a month' : `${months} months`;
@@ -965,6 +967,10 @@ export class App {
       return 'Audio';
     }
     return this.kinds.find((item) => item.id === kind)?.label ?? kind;
+  }
+
+  protected setLanguage(language: string): void {
+    this.i18n.setLanguage(language === 'de' ? 'de' : 'en');
   }
 
   protected percent(volume: number): number {
